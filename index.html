@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyWallet</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #0f0f11; color: #eee; min-height: 100vh; }
+
+/* ══ SCHERMATA INIZIALE ═══════════════════════════ */
+#schermata-scelta {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; min-height: 100vh; padding: 20px; gap: 16px;
+}
+.scelta-logo { font-size: 42px; margin-bottom: 6px; }
+.scelta-titolo { font-size: 24px; font-weight: 700; }
+.scelta-sub { font-size: 14px; color: #666; margin-bottom: 16px; }
+.scelta-card {
+  width: 100%; max-width: 360px; background: #18181c;
+  border: 1px solid #2a2a2e; border-radius: 14px; padding: 22px;
+  cursor: pointer; transition: border-color .15s;
+  display: flex; align-items: center; gap: 14px;
+}
+.scelta-card:hover { border-color: #7c6fff; }
+.scelta-card .ico { font-size: 28px; flex-shrink: 0; }
+.scelta-card .tit { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+.scelta-card .desc { font-size: 12px; color: #666; line-height: 1.5; }
+
+/* ══ SCHERMATA SALDO RAGAZZO ══════════════════════ */
+#schermata-saldo {
+  display: none; flex-direction: column; align-items: center;
+  justify-content: center; min-height: 100vh; padding: 20px;
+}
+.saldo-card {
+  background: #18181c; border: 1px solid #2a2a2e; border-radius: 14px;
+  width: 100%; max-width: 380px; overflow: hidden;
+}
+.saldo-top {
+  padding: 22px 20px 16px; text-align: center; border-bottom: 1px solid #2a2a2e;
+}
+.saldo-top .logo { font-size: 28px; margin-bottom: 2px; }
+.saldo-top .sotto { font-size: 11px; color: #555; text-transform: uppercase; letter-spacing: .1em; }
+.saldo-body { padding: 22px; }
+
+/* step dentro la schermata saldo */
+.step { display: none; }
+.step.on { display: block; }
+.step h3 { font-size: 16px; font-weight: 700; margin-bottom: 5px; }
+.step .sub { font-size: 13px; color: #777; margin-bottom: 16px; line-height: 1.5; }
+.inp {
+  width: 100%; padding: 12px 14px; background: #222228;
+  border: 1px solid #2a2a2e; border-radius: 8px; color: #eee;
+  font-family: inherit; font-size: 16px; outline: none;
+  margin-bottom: 10px; transition: border-color .15s; -webkit-appearance: none;
+}
+.inp:focus { border-color: #7c6fff; }
+.inp.errore { border-color: #ff7675; animation: shake .3s; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+.inp-pin { text-align: center; font-size: 24px; font-family: monospace; font-weight: 700; letter-spacing: 6px; }
+
+/* risultati ricerca */
+.ris-lista { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.ris-item {
+  display: flex; align-items: center; gap: 12px; padding: 11px 14px;
+  background: #222228; border: 1px solid #2a2a2e; border-radius: 8px;
+  cursor: pointer; transition: border-color .15s;
+}
+.ris-item:hover { border-color: #7c6fff; }
+.ris-av {
+  width: 38px; height: 38px; border-radius: 50%; background: #2d2060;
+  color: #a29bfe; font-size: 13px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.ris-nome { font-size: 14px; font-weight: 600; }
+.ris-hint { font-size: 11px; color: #555; margin-top: 2px; }
+.nessuno { text-align: center; padding: 14px; background: #222228; border-radius: 8px; border: 1px solid #2a2a2e; color: #666; font-size: 13px; line-height: 1.6; }
+
+/* profilo saldo */
+.profilo-av {
+  width: 70px; height: 70px; border-radius: 50%; background: #2d2060;
+  color: #a29bfe; font-size: 24px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;
+}
+.profilo-nome { font-size: 22px; font-weight: 700; text-align: center; margin-bottom: 4px; }
+.profilo-saldo { font-size: 40px; font-weight: 700; font-family: monospace; text-align: center; margin-bottom: 4px; }
+.profilo-lbl { font-size: 11px; color: #555; text-align: center; margin-bottom: 20px; text-transform: uppercase; letter-spacing: .08em; }
+.linea { height: 1px; background: #2a2a2e; margin: 0 -22px 18px; }
+.mini-tx { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+.mini-tx-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #222228; border-radius: 7px; }
+.mini-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.mini-info { flex: 1; }
+.mini-desc { font-size: 12px; }
+.mini-data { font-size: 10px; color: #555; margin-top: 1px; }
+.mini-amt { font-family: monospace; font-size: 12px; font-weight: 700; }
+
+/* spinner */
+.spinner { width: 28px; height: 28px; border: 3px solid #333; border-top-color: #7c6fff; border-radius: 50%; animation: gira .7s linear infinite; margin: 20px auto 10px; }
+@keyframes gira { to { transform: rotate(360deg); } }
+
+/* ══ SCHERMATA ADMIN ══════════════════════════════ */
+#schermata-admin { display: none; flex-direction: column; min-height: 100vh; }
+
+.topbar {
+  background: #18181c; border-bottom: 1px solid #2a2a2e;
+  padding: 0 18px; display: flex; align-items: center; gap: 0;
+  height: 48px; flex-shrink: 0; position: sticky; top: 0; z-index: 50;
+}
+.topbar-logo { font-size: 15px; font-weight: 700; color: #fff; margin-right: 20px; white-space: nowrap; }
+.topbar-nav { display: flex; gap: 2px; flex: 1; }
+.nav-btn { padding: 6px 13px; border-radius: 6px; border: none; background: none; font-family: inherit; font-size: 13px; color: #666; cursor: pointer; font-weight: 500; }
+.nav-btn:hover { background: #222228; color: #eee; }
+.nav-btn.on { background: #222228; color: #eee; }
+.topbar-r { display: flex; gap: 6px; align-items: center; }
+.btn-sm { padding: 6px 11px; border-radius: 6px; border: 1px solid #2a2a2e; background: #222228; color: #888; font-family: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.btn-sm:hover { color: #eee; }
+.btn-sm.viola { border-color: #7c6fff; color: #a29bfe; }
+.btn-sm.viola:hover { background: #7c6fff22; }
+.btn-sm.indietro { border-color: #2a2a2e; color: #666; }
+
+.corpo { display: flex; flex: 1; overflow: hidden; height: calc(100vh - 48px); }
+.sidebar { width: 255px; min-width: 255px; background: #18181c; border-right: 1px solid #2a2a2e; display: flex; flex-direction: column; overflow: hidden; }
+.cerca-wrap { padding: 10px 11px; border-bottom: 1px solid #2a2a2e; }
+.cerca-wrap input { width: 100%; padding: 7px 10px; background: #222228; border: 1px solid #2a2a2e; border-radius: 7px; color: #eee; font-size: 13px; outline: none; font-family: inherit; }
+.cerca-wrap input:focus { border-color: #7c6fff; }
+.lista { flex: 1; overflow-y: auto; padding: 6px; }
+.lista::-webkit-scrollbar { width: 3px; }
+.lista::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+.wi { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer; margin-bottom: 2px; border: 1px solid transparent; transition: background .1s; }
+.wi:hover { background: #222228; }
+.wi.sel { background: #222228; border-color: #2a2a2e; }
+.av { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; background: #2d2060; color: #a29bfe; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.wi-info { flex: 1; min-width: 0; }
+.wi-nome { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wi-saldo { font-size: 11px; font-family: monospace; margin-top: 1px; }
+.verde { color: #5be49b; } .rosso { color: #ff7675; } .grigio { color: #555; }
+.sidebar-foot { padding: 10px 11px; border-top: 1px solid #2a2a2e; }
+.btn-new { width: 100%; padding: 9px; border-radius: 8px; border: 1px dashed #7c6fff; background: transparent; color: #7c6fff; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.btn-new:hover { background: #7c6fff15; }
+
+.main { flex: 1; overflow-y: auto; }
+
+/* dashboard */
+#v-dash { padding: 22px; }
+.dash-tit { font-size: 19px; font-weight: 700; margin-bottom: 16px; }
+.stat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 20px; }
+.sc { background: #18181c; border: 1px solid #2a2a2e; border-radius: 10px; padding: 14px; }
+.sc-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: #555; margin-bottom: 6px; }
+.sc-val { font-size: 22px; font-weight: 700; font-family: monospace; }
+.sc-sub { font-size: 11px; color: #555; margin-top: 3px; }
+.dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ds { background: #18181c; border: 1px solid #2a2a2e; border-radius: 10px; padding: 16px; }
+.ds-tit { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: #555; margin-bottom: 12px; font-weight: 600; }
+.class-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: #222228; border-radius: 7px; margin-bottom: 5px; cursor: pointer; }
+.class-item:hover { border: 1px solid #7c6fff33; }
+.class-pos { width: 20px; font-size: 12px; color: #555; font-weight: 700; text-align: center; flex-shrink: 0; }
+.class-av { width: 28px; height: 28px; border-radius: 50%; background: #2d2060; color: #a29bfe; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.class-nome { flex: 1; font-size: 12px; font-weight: 500; }
+.class-saldo { font-family: monospace; font-size: 12px; font-weight: 700; }
+.mov-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: #222228; border-radius: 7px; margin-bottom: 5px; }
+.mov-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.mov-info { flex: 1; min-width: 0; }
+.mov-chi { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mov-desc { font-size: 10px; color: #555; }
+.mov-amt { font-family: monospace; font-size: 12px; font-weight: 700; white-space: nowrap; }
+
+/* dettaglio cliente */
+#v-cliente { padding: 22px; display: none; }
+.det-head { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+.det-av { width: 50px; height: 50px; border-radius: 50%; background: #2d2060; color: #a29bfe; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.det-nome { font-size: 20px; font-weight: 700; }
+.det-id { font-size: 10px; color: #444; font-family: monospace; margin-top: 2px; }
+.det-pin { font-size: 11px; color: #555; margin-top: 2px; }
+.det-azioni { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.mets { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.mc { background: #18181c; border: 1px solid #2a2a2e; border-radius: 10px; padding: 14px; }
+.mc-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: #555; margin-bottom: 6px; }
+.mc-val { font-size: 20px; font-weight: 700; font-family: monospace; }
+.tabs { display: flex; gap: 3px; margin-bottom: 14px; background: #18181c; border-radius: 8px; padding: 4px; width: fit-content; }
+.tab { padding: 6px 13px; border-radius: 6px; border: none; background: none; font-family: inherit; font-size: 12px; color: #666; cursor: pointer; font-weight: 500; }
+.tab.on { background: #222228; color: #eee; border: 1px solid #2a2a2e; }
+.pan { display: none; } .pan.on { display: block; }
+.sez { background: #18181c; border: 1px solid #2a2a2e; border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+.sez-tit { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: #555; margin-bottom: 12px; font-weight: 600; }
+.campo { margin-bottom: 10px; }
+.campo label { font-size: 11px; color: #666; display: block; margin-bottom: 4px; }
+.campo input { width: 100%; padding: 8px 11px; background: #222228; border: 1px solid #2a2a2e; border-radius: 7px; color: #eee; font-family: inherit; font-size: 14px; outline: none; transition: border-color .15s; }
+.campo input:focus { border-color: #7c6fff; }
+
+/* pagamento */
+.pay-box { background: #222228; border-radius: 10px; padding: 16px; margin-bottom: 10px; }
+.pay-prof { display: flex; align-items: center; gap: 11px; margin-bottom: 14px; padding-bottom: 13px; border-bottom: 1px solid #2a2a2e; }
+.pay-av { width: 40px; height: 40px; border-radius: 50%; background: #2d2060; color: #a29bfe; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.pay-nome-txt { font-size: 14px; font-weight: 600; }
+.pay-saldo-txt { font-size: 12px; font-family: monospace; margin-top: 2px; }
+.pay-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.pay-sym { font-size: 20px; color: #555; font-weight: 700; }
+.pay-inp { flex: 1; padding: 11px 13px; background: #18181c; border: 1px solid #2a2a2e; border-radius: 8px; color: #eee; font-family: monospace; font-size: 24px; font-weight: 700; outline: none; text-align: center; -webkit-appearance: none; }
+.pay-inp:focus { border-color: #7c6fff; }
+.pay-ant { display: flex; justify-content: space-between; padding: 8px 11px; background: #18181c; border-radius: 7px; margin-bottom: 7px; font-size: 13px; }
+.pay-ant span:last-child { font-family: monospace; font-weight: 600; }
+.pay-avv { font-size: 12px; color: #ff7675; min-height: 16px; margin-bottom: 6px; }
+.esito { text-align: center; padding: 18px 10px; }
+.esito .ic { font-size: 50px; margin-bottom: 10px; }
+.esito h3 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+.esito p { font-size: 13px; color: #777; margin-bottom: 14px; }
+.esito-box { background: #18181c; border: 1px solid #2a2a2e; border-radius: 8px; padding: 13px; margin-bottom: 12px; }
+.esito-amt { font-size: 26px; font-weight: 700; font-family: monospace; }
+.esito-rem { font-size: 12px; color: #555; margin-top: 3px; }
+.esito-rem strong { font-family: monospace; color: #5be49b; }
+
+/* storico */
+.tx { display: flex; align-items: center; gap: 9px; padding: 9px 11px; background: #222228; border-radius: 7px; border: 1px solid #2a2a2e; margin-bottom: 5px; }
+.tx-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.tx-info { flex: 1; }
+.tx-desc { font-size: 13px; }
+.tx-data { font-size: 10px; color: #555; margin-top: 1px; }
+.tx-amt { font-family: monospace; font-size: 13px; font-weight: 700; white-space: nowrap; }
+
+/* pulsanti */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 9px 16px; border-radius: 8px; border: none; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn-full { width: 100%; }
+.btn-viola { background: #7c6fff; color: #fff; }
+.btn-viola:hover:not(:disabled) { background: #6a5eee; }
+.btn-verde { background: #1e3d2a; color: #5be49b; border: 1px solid #2d5e3e; }
+.btn-verde:hover:not(:disabled) { background: #254835; }
+.btn-rosso { background: #3d1e1e; color: #ff7675; border: 1px solid #5e2d2d; }
+.btn-rosso:hover:not(:disabled) { background: #4d2525; }
+.btn-grigio { background: #222228; color: #888; border: 1px solid #2a2a2e; }
+.btn-grigio:hover:not(:disabled) { color: #eee; }
+.btn-arancio { background: #3d2e1e; color: #ffa55b; border: 1px solid #5e4a2d; }
+.btn-arancio:hover:not(:disabled) { background: #4d3a25; }
+
+/* overlay */
+.ov { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.8); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+.ov.on { display: flex; }
+.ov-box { background: #18181c; border: 1px solid #2a2a2e; border-radius: 12px; padding: 24px; width: 100%; max-width: 400px; }
+.ov-box h2 { font-size: 15px; font-weight: 700; margin-bottom: 5px; }
+.ov-box p { font-size: 13px; color: #666; margin-bottom: 16px; line-height: 1.5; }
+.ov-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+.hl { background: #7c6fff33; color: #a29bfe; border-radius: 3px; padding: 0 2px; }
+
+/* pin display */
+.pin-badge { display: inline-block; background: #2d2060; color: #a29bfe; font-family: monospace; font-size: 14px; font-weight: 700; padding: 4px 12px; border-radius: 6px; letter-spacing: 4px; border: 1px solid #7c6fff44; }
+
+/* toast */
+#toast { position: fixed; bottom: 18px; right: 18px; background: #18181c; border: 1px solid #333; border-radius: 8px; padding: 10px 16px; font-size: 13px; z-index: 9999; transform: translateY(60px); opacity: 0; transition: all .25s; pointer-events: none; max-width: 260px; }
+#toast.on { transform: translateY(0); opacity: 1; }
+#toast.ok { border-color: #5be49b; }
+#toast.ko { border-color: #ff7675; }
+#salv { position: fixed; top: 12px; right: 16px; font-size: 10px; color: #444; font-family: monospace; opacity: 0; transition: opacity .3s; z-index: 100; }
+#salv.on { opacity: 1; }
+
+@media (max-width: 680px) {
+  .corpo { flex-direction: column; overflow: auto; height: auto; }
+  .sidebar { width: 100%; min-width: unset; height: auto; max-height: 38vh; }
+  .main { overflow: visible; }
+  .stat-grid { grid-template-columns: 1fr 1fr; }
+  .mets { grid-template-columns: 1fr 1fr; }
+  .dash-grid { grid-template-columns: 1fr; }
+  #v-dash, #v-cliente { padding: 14px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     SCHERMATA SCELTA INIZIALE
+══════════════════════════════════════════════ -->
+<div id="schermata-scelta">
+  <div class="scelta-logo">◈</div>
+  <div class="scelta-titolo">MyWallet</div>
+  <div class="scelta-sub">Cosa vuoi fare?</div>
+
+  <div class="scelta-card" id="btn-vai-saldo">
+    <div class="ico">👤</div>
+    <div>
+      <div class="tit">Controlla il mio saldo</div>
+      <div class="desc">Inserisci il tuo nome e il tuo PIN personale per vedere quanti token hai e le ultime transazioni.</div>
+    </div>
+  </div>
+
+  <div class="scelta-card" id="btn-vai-admin">
+    <div class="ico">🔐</div>
+    <div>
+      <div class="tit">Gestione (Admin)</div>
+      <div class="desc">Accedi al pannello di controllo per gestire i portafogli, ricaricare e registrare i pagamenti.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCHERMATA SALDO (per i ragazzi)
+══════════════════════════════════════════════ -->
+<div id="schermata-saldo">
+  <div class="saldo-card">
+    <div class="saldo-top">
+      <div class="logo">◈</div>
+      <div class="sotto">Il mio saldo</div>
+    </div>
+    <div class="saldo-body">
+
+      <!-- cerca nome -->
+      <div class="step on" id="sl-cerca">
+        <h3>Chi sei?</h3>
+        <div class="sub">Scrivi il tuo nome e cognome per trovare il tuo account.</div>
+        <input class="inp" type="text" id="sl-nome" placeholder="Es. Mario Rossi" autocomplete="off">
+        <button class="btn btn-viola btn-full" id="sl-btn-cerca">Cerca →</button>
+        <button class="btn btn-grigio btn-full" style="margin-top:8px" id="sl-btn-indietro">← Torna alla schermata iniziale</button>
+      </div>
+
+      <!-- caricamento -->
+      <div class="step" id="sl-carico">
+        <div class="spinner"></div>
+        <p style="text-align:center;color:#555;font-size:13px">Ricerca in corso...</p>
+      </div>
+
+      <!-- lista risultati -->
+      <div class="step" id="sl-lista">
+        <h3>Seleziona il tuo account</h3>
+        <div class="sub" id="sl-lista-sub">Trovati più account. Scegli il tuo.</div>
+        <div class="ris-lista" id="sl-lista-items"></div>
+        <button class="btn btn-grigio btn-full" id="sl-riprova1">← Riprova</button>
+      </div>
+
+      <!-- nessuno trovato -->
+      <div class="step" id="sl-nessuno">
+        <div class="nessuno">
+          🔍 Nessun account trovato.<br>
+          Verifica di aver scritto correttamente nome e cognome.
+        </div>
+        <button class="btn btn-grigio btn-full" style="margin-top:10px" id="sl-riprova2">← Riprova</button>
+      </div>
+
+      <!-- inserisci PIN -->
+      <div class="step" id="sl-pin">
+        <h3 id="sl-pin-titolo">Ciao, Mario!</h3>
+        <div class="sub">Inserisci il tuo PIN a 4 cifre per accedere al tuo saldo.</div>
+        <input class="inp inp-pin" type="password" inputmode="numeric" maxlength="4" id="sl-pin-inp" placeholder="••••">
+        <div style="font-size:12px;color:#ff7675;text-align:center;min-height:18px;margin-bottom:8px" id="sl-pin-err"></div>
+        <button class="btn btn-viola btn-full" id="sl-btn-pin">Accedi</button>
+        <button class="btn btn-grigio btn-full" style="margin-top:8px" id="sl-riprova3">← Torna alla ricerca</button>
+      </div>
+
+      <!-- saldo e storico -->
+      <div class="step" id="sl-profilo">
+        <div class="profilo-av" id="sl-av">AB</div>
+        <div class="profilo-nome" id="sl-nome-disp">Nome</div>
+        <div class="profilo-saldo verde" id="sl-saldo">◈ 0</div>
+        <div class="profilo-lbl">token disponibili</div>
+        <div class="linea"></div>
+        <div style="font-size:11px;color:#555;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px">Ultime transazioni</div>
+        <div class="mini-tx" id="sl-tx-lista"></div>
+        <button class="btn btn-grigio btn-full" id="sl-esci">← Esci</button>
+      </div>
+
+      <!-- PIN non impostato -->
+      <div class="step" id="sl-no-pin">
+        <div class="nessuno">
+          🔒 Il tuo account non ha ancora un PIN.<br>
+          Parla con l'admin per impostarlo.
+        </div>
+        <button class="btn btn-grigio btn-full" style="margin-top:10px" id="sl-riprova4">← Torna alla ricerca</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCHERMATA ADMIN
+══════════════════════════════════════════════ -->
+<div id="schermata-admin">
+  <div class="topbar">
+    <div class="topbar-logo">◈ MyWallet</div>
+    <div class="topbar-nav">
+      <button class="nav-btn on" data-v="v-dash">Dashboard</button>
+      <button class="nav-btn" data-v="v-cliente" id="nav-cliente" style="display:none">Cliente</button>
+    </div>
+    <div class="topbar-r">
+      <button class="btn-sm" id="btn-esporta">⬇ Backup</button>
+      <button class="btn-sm viola" id="btn-importa">⬆ Ripristina</button>
+      <input type="file" id="file-importa" accept=".json" style="display:none">
+      <button class="btn-sm indietro" id="btn-torna-scelta">✕ Esci</button>
+    </div>
+  </div>
+
+  <div class="corpo">
+    <div class="sidebar">
+      <div class="cerca-wrap">
+        <input type="text" id="cerca" placeholder="🔍 Cerca cliente..." autocomplete="off">
+      </div>
+      <div class="lista" id="lista"></div>
+      <div class="sidebar-foot">
+        <button class="btn-new" id="btn-nuovo">+ Nuovo cliente</button>
+      </div>
+    </div>
+
+    <div class="main">
+
+      <!-- DASHBOARD -->
+      <div id="v-dash">
+        <div style="padding:22px">
+          <div class="dash-tit">Dashboard</div>
+          <div class="stat-grid">
+            <div class="sc"><div class="sc-lbl">Token circolazione</div><div class="sc-val verde" id="st-tok">◈ 0</div><div class="sc-sub" id="st-tok-s">su 0 clienti</div></div>
+            <div class="sc"><div class="sc-lbl">Clienti registrati</div><div class="sc-val" id="st-cl">0</div><div class="sc-sub">nel database</div></div>
+            <div class="sc"><div class="sc-lbl">Pagamenti oggi</div><div class="sc-val rosso" id="st-pag">◈ 0</div><div class="sc-sub" id="st-pag-n">0 transazioni</div></div>
+            <div class="sc"><div class="sc-lbl">Ricariche oggi</div><div class="sc-val verde" id="st-ric">◈ 0</div><div class="sc-sub" id="st-ric-n">0 transazioni</div></div>
+          </div>
+          <div class="dash-grid">
+            <div class="ds"><div class="ds-tit">🏆 Classifica saldi</div><div id="classifica"></div></div>
+            <div class="ds"><div class="ds-tit">🕐 Ultimi movimenti</div><div id="ultimi"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DETTAGLIO CLIENTE -->
+      <div id="v-cliente">
+        <div class="det-head">
+          <div class="det-av" id="d-av">AB</div>
+          <div style="flex:1">
+            <div class="det-nome" id="d-nome">Nome</div>
+            <div class="det-id" id="d-id">ID</div>
+            <div class="det-pin" id="d-pin-info">PIN: non impostato</div>
+          </div>
+          <div class="det-azioni">
+            <button class="btn btn-arancio" id="btn-mod">✏️ Modifica</button>
+            <button class="btn btn-rosso" id="btn-elim">🗑 Elimina</button>
+          </div>
+        </div>
+        <div class="mets">
+          <div class="mc"><div class="mc-lbl">Saldo token</div><div class="mc-val verde" id="d-sal">◈ 0</div></div>
+          <div class="mc"><div class="mc-lbl">Ricevuti</div><div class="mc-val verde" id="d-in">◈ 0</div></div>
+          <div class="mc"><div class="mc-lbl">Spesi</div><div class="mc-val rosso" id="d-out">◈ 0</div></div>
+        </div>
+        <div class="tabs">
+          <button class="tab on" data-t="t-paga">💳 Pagamento</button>
+          <button class="tab" data-t="t-ric">◈ Ricarica</button>
+          <button class="tab" data-t="t-stor">📋 Storico</button>
+        </div>
+
+        <div class="pan on" id="t-paga">
+          <div id="paga-form">
+            <div class="pay-box">
+              <div class="pay-prof">
+                <div class="pay-av" id="pay-av">AB</div>
+                <div>
+                  <div class="pay-nome-txt" id="pay-n">Nome</div>
+                  <div class="pay-saldo-txt" id="pay-sl">◈ 0 token</div>
+                </div>
+              </div>
+              <div class="campo">
+                <label>Importo da pagare (token)</label>
+                <div class="pay-row">
+                  <span class="pay-sym">◈</span>
+                  <input type="number" class="pay-inp" id="pay-qty" placeholder="0" min="1" step="1">
+                </div>
+              </div>
+              <div class="pay-ant">
+                <span style="color:#888">Saldo dopo il pagamento</span>
+                <span id="pay-dopo" style="color:#555">—</span>
+              </div>
+              <div class="pay-avv" id="pay-avv"></div>
+              <button class="btn btn-viola btn-full" id="btn-paga" disabled>Conferma pagamento</button>
+            </div>
+          </div>
+          <div id="paga-esito" style="display:none">
+            <div class="esito">
+              <div class="ic">✅</div>
+              <h3 class="verde">Pagamento registrato!</h3>
+              <p id="esito-chi"></p>
+              <div class="esito-box">
+                <div class="esito-amt rosso" id="esito-amt">◈ 0</div>
+                <div class="esito-rem">Saldo rimasto: <strong id="esito-rem">◈ 0</strong></div>
+              </div>
+              <button class="btn btn-grigio btn-full" id="btn-altro">Nuovo pagamento</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pan" id="t-ric">
+          <div class="sez">
+            <div class="sez-tit">Aggiungi token</div>
+            <div class="campo"><label>Quantità token</label><input type="number" id="ric-qty" placeholder="Es. 100" min="1" step="1"></div>
+            <div class="campo"><label>Descrizione (opzionale)</label><input type="text" id="ric-desc" placeholder="Es. Ricarica mensile..."></div>
+            <button class="btn btn-verde" id="btn-ric">◈ + Aggiungi token</button>
+          </div>
+        </div>
+
+        <div class="pan" id="t-stor">
+          <div class="sez">
+            <div class="sez-tit">Storico transazioni</div>
+            <div id="stor-lista"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- OVERLAY: crea cliente -->
+<div class="ov" id="ov-crea">
+  <div class="ov-box">
+    <h2>Nuovo cliente</h2>
+    <p>Crea il profilo e assegna un PIN che il ragazzo userà per controllare il saldo da solo.</p>
+    <div class="campo"><label>Nome e cognome *</label><input type="text" id="c-nome" placeholder="Es. Mario Rossi"></div>
+    <div class="campo"><label>Token iniziali (opzionale)</label><input type="number" id="c-sal" placeholder="0" min="0" step="1" value="0"></div>
+    <div class="campo">
+      <label>PIN personale (4 cifre) *</label>
+      <input type="number" id="c-pin" placeholder="Es. 1234" min="0" max="9999">
+      <div style="font-size:11px;color:#555;margin-top:4px">Il ragazzo lo userà per vedere il proprio saldo</div>
+    </div>
+    <div class="ov-btns">
+      <button class="btn btn-grigio" id="c-no">Annulla</button>
+      <button class="btn btn-viola" id="c-si">Crea cliente</button>
+    </div>
+  </div>
+</div>
+
+<!-- OVERLAY: modifica cliente -->
+<div class="ov" id="ov-mod">
+  <div class="ov-box">
+    <h2>Modifica cliente</h2>
+    <p>Aggiorna nome, saldo o PIN del cliente.</p>
+    <div class="campo"><label>Nome e cognome</label><input type="text" id="m-nome" placeholder="Es. Mario Rossi"></div>
+    <div class="campo"><label>Saldo (modifica diretta)</label><input type="number" id="m-sal" step="1"></div>
+    <div class="campo">
+      <label>PIN (lascia vuoto per non cambiarlo)</label>
+      <input type="number" id="m-pin" placeholder="Nuovo PIN a 4 cifre" min="0" max="9999">
+    </div>
+    <div class="ov-btns">
+      <button class="btn btn-grigio" id="m-no">Annulla</button>
+      <button class="btn btn-viola" id="m-si">Salva modifiche</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- OVERLAY: password admin -->
+<div class="ov" id="ov-admin-pw">
+  <div class="ov-box">
+    <h2>🔐 Accesso Admin</h2>
+    <p>Inserisci la password per accedere al pannello di gestione.</p>
+    <div class="campo">
+      <label>Password</label>
+      <input type="password" id="admin-pw-inp" placeholder="••••••••" autocomplete="off">
+      <div style="font-size:12px;color:#ff7675;min-height:16px;margin-top:6px" id="admin-pw-err"></div>
+    </div>
+    <div class="ov-btns">
+      <button class="btn btn-grigio" id="admin-pw-no">Annulla</button>
+      <button class="btn btn-viola" id="admin-pw-si">Accedi</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="salv">💾 salvato</div>
+
+<script>
+// ══════════════════════════════════════════════════
+// STORAGE
+// ══════════════════════════════════════════════════
+const CHIAVE = 'mywallet_v4';
+let db = {};
+
+function carica() {
+  try { db = JSON.parse(localStorage.getItem(CHIAVE)) || {}; } catch { db = {}; }
+}
+function salva() {
+  localStorage.setItem(CHIAVE, JSON.stringify(db));
+  const el = $('salv');
+  el.classList.add('on');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('on'), 1500);
+}
+
+// ══════════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════════
+const $   = id => document.getElementById(id);
+const ini = n  => (n||'').split(' ').map(w=>w[0]||'').join('').substring(0,2).toUpperCase()||'??';
+const fmt = n  => '◈ ' + Math.round(Math.abs(n));
+const ora = () => new Date().toLocaleString('it-IT');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+
+function toast(msg, ok=true) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'on ' + (ok?'ok':'ko');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.className='', 2500);
+}
+
+function hl(testo, q) {
+  if (!q) return testo;
+  const i = testo.toLowerCase().indexOf(q.toLowerCase());
+  if (i < 0) return testo;
+  return testo.slice(0,i)+'<span class="hl">'+testo.slice(i,i+q.length)+'</span>'+testo.slice(i+q.length);
+}
+
+function mostraSchermata(id) {
+  ['schermata-scelta','schermata-saldo','schermata-admin'].forEach(s => {
+    const el = $(s);
+    el.style.display = 'none';
+  });
+  const target = $(id);
+  if (id === 'schermata-admin') {
+    target.style.display = 'flex';
+  } else if (id === 'schermata-saldo') {
+    target.style.display = 'flex';
+  } else {
+    target.style.display = 'flex';
+  }
+}
+
+// ══════════════════════════════════════════════════
+// SCHERMATA SCELTA
+// ══════════════════════════════════════════════════
+$('btn-vai-saldo').addEventListener('click', () => {
+  mostraSchermata('schermata-saldo');
+  slStep('sl-cerca');
+  $('sl-nome').value = '';
+  setTimeout(() => $('sl-nome').focus(), 100);
+});
+
+$('btn-vai-admin').addEventListener('click', () => {
+  $('admin-pw-inp').value = '';
+  $('admin-pw-err').textContent = '';
+  $('ov-admin-pw').classList.add('on');
+  setTimeout(() => $('admin-pw-inp').focus(), 80);
+});
+
+function apriAdmin() {
+  $('ov-admin-pw').classList.remove('on');
+  mostraSchermata('schermata-admin');
+  renderLista();
+  renderDash();
+  mostraVista('v-dash');
+}
+
+function verificaPasswordAdmin() {
+  const pw = $('admin-pw-inp').value;
+  if (pw === 'Mic13?08') {
+    apriAdmin();
+  } else {
+    $('admin-pw-err').textContent = '❌ Password errata. Riprova.';
+    $('admin-pw-inp').value = '';
+    $('admin-pw-inp').style.borderColor = '#ff7675';
+    setTimeout(() => { $('admin-pw-inp').style.borderColor = ''; $('admin-pw-inp').focus(); }, 600);
+  }
+}
+
+$('admin-pw-si').addEventListener('click', verificaPasswordAdmin);
+$('admin-pw-no').addEventListener('click', () => $('ov-admin-pw').classList.remove('on'));
+$('admin-pw-inp').addEventListener('keydown', e => { if (e.key === 'Enter') verificaPasswordAdmin(); });
+$('ov-admin-pw').addEventListener('click', e => { if (e.target === $('ov-admin-pw')) $('ov-admin-pw').classList.remove('on'); });
+
+$('btn-torna-scelta').addEventListener('click', () => mostraSchermata('schermata-scelta'));
+
+// ══════════════════════════════════════════════════
+// SCHERMATA SALDO (ragazzi)
+// ══════════════════════════════════════════════════
+let slIdSel = null;
+
+function slStep(id) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('on'));
+  $(id).classList.add('on');
+}
+
+function slCerca() {
+  const q = $('sl-nome').value.trim();
+  if (q.length < 2) {
+    $('sl-nome').classList.add('errore');
+    setTimeout(() => $('sl-nome').classList.remove('errore'), 500);
+    return;
+  }
+  slStep('sl-carico');
+  setTimeout(() => { // piccolo delay per mostrare il caricamento
+    const ids = Object.keys(db);
+    const trovati = ids.filter(id => db[id].name.toLowerCase().includes(q.toLowerCase()));
+    if (trovati.length === 0) {
+      slStep('sl-nessuno');
+    } else if (trovati.length === 1) {
+      slVaiPin(trovati[0]);
+    } else {
+      $('sl-lista-sub').textContent = `Trovati ${trovati.length} account. Seleziona il tuo:`;
+      $('sl-lista-items').innerHTML = trovati.map(id => {
+        const c = db[id];
+        return `<div class="ris-item" data-id="${id}">
+          <div class="ris-av">${ini(c.name)}</div>
+          <div>
+            <div class="ris-nome">${c.name}</div>
+            <div class="ris-hint">Inserisci il PIN per accedere</div>
+          </div>
+        </div>`;
+      }).join('');
+      $('sl-lista-items').querySelectorAll('.ris-item').forEach(el =>
+        el.addEventListener('click', () => slVaiPin(el.dataset.id))
+      );
+      slStep('sl-lista');
+    }
+  }, 300);
+}
+
+function slVaiPin(id) {
+  slIdSel = id;
+  const c = db[id];
+  if (!c.pin) {
+    slStep('sl-no-pin');
+    return;
+  }
+  $('sl-pin-titolo').textContent = 'Ciao, ' + c.name.split(' ')[0] + '!';
+  $('sl-pin-inp').value = '';
+  $('sl-pin-err').textContent = '';
+  slStep('sl-pin');
+  setTimeout(() => $('sl-pin-inp').focus(), 80);
+}
+
+function slVerificaPin() {
+  const c = db[slIdSel];
+  const pinInserito = $('sl-pin-inp').value.trim();
+  if (pinInserito === String(c.pin)) {
+    // PIN corretto — mostra saldo
+    const b = c.balance || 0;
+    $('sl-av').textContent       = ini(c.name);
+    $('sl-nome-disp').textContent = c.name;
+    $('sl-saldo').textContent    = fmt(b);
+    $('sl-saldo').style.color    = b > 0 ? '#5be49b' : b === 0 ? '#888' : '#ff7675';
+
+    // ultime 8 transazioni
+    const txs = (c.transactions||[]).slice().reverse().slice(0,8);
+    $('sl-tx-lista').innerHTML = txs.length ? txs.map(tx => `
+      <div class="mini-tx-item">
+        <div class="mini-dot" style="background:${tx.type==='credit'?'#5be49b':'#ff7675'}"></div>
+        <div class="mini-info">
+          <div class="mini-desc">${tx.desc}</div>
+          <div class="mini-data">${tx.date}</div>
+        </div>
+        <div class="mini-amt ${tx.type==='credit'?'verde':'rosso'}">${tx.type==='credit'?'+':'-'} ${fmt(tx.amount)}</div>
+      </div>`).join('') :
+      '<div style="text-align:center;color:#555;font-size:12px;padding:10px">Nessuna transazione.</div>';
+
+    slStep('sl-profilo');
+  } else {
+    $('sl-pin-err').textContent = '❌ PIN errato. Riprova.';
+    $('sl-pin-inp').classList.add('errore');
+    $('sl-pin-inp').value = '';
+    setTimeout(() => {
+      $('sl-pin-inp').classList.remove('errore');
+      $('sl-pin-inp').focus();
+    }, 500);
+  }
+}
+
+// Bottoni navigazione saldo
+$('sl-btn-cerca').addEventListener('click', slCerca);
+$('sl-nome').addEventListener('keydown', e => { if(e.key==='Enter') slCerca(); });
+$('sl-btn-indietro').addEventListener('click', () => mostraSchermata('schermata-scelta'));
+$('sl-riprova1').addEventListener('click', () => { $('sl-nome').value=''; slStep('sl-cerca'); setTimeout(()=>$('sl-nome').focus(),80); });
+$('sl-riprova2').addEventListener('click', () => { $('sl-nome').value=''; slStep('sl-cerca'); setTimeout(()=>$('sl-nome').focus(),80); });
+$('sl-riprova3').addEventListener('click', () => { $('sl-nome').value=''; slStep('sl-cerca'); setTimeout(()=>$('sl-nome').focus(),80); });
+$('sl-riprova4').addEventListener('click', () => { $('sl-nome').value=''; slStep('sl-cerca'); setTimeout(()=>$('sl-nome').focus(),80); });
+$('sl-esci').addEventListener('click', () => { slIdSel=null; mostraSchermata('schermata-scelta'); });
+$('sl-btn-pin').addEventListener('click', slVerificaPin);
+$('sl-pin-inp').addEventListener('keydown', e => { if(e.key==='Enter') slVerificaPin(); });
+
+// ══════════════════════════════════════════════════
+// ADMIN — navigazione viste
+// ══════════════════════════════════════════════════
+let idSel = null;
+
+function mostraVista(id) {
+  $('v-dash').style.display    = id==='v-dash'    ? 'block' : 'none';
+  $('v-cliente').style.display = id==='v-cliente' ? 'block' : 'none';
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('on', b.dataset.v===id));
+}
+
+document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.v==='v-cliente' && idSel) mostraVista('v-cliente');
+  else { mostraVista('v-dash'); renderDash(); }
+}));
+
+// ══════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════
+function renderDash() {
+  const ids   = Object.keys(db);
+  const tutti = ids.flatMap(id => (db[id].transactions||[]).map(tx => ({ ...tx, chi: db[id].name, id })));
+  const oggi  = new Date().toLocaleDateString('it-IT');
+
+  const totTok = ids.reduce((s,id) => s+(db[id].balance||0), 0);
+  $('st-tok').textContent   = fmt(totTok);
+  $('st-tok-s').textContent = 'su ' + ids.length + ' client' + (ids.length===1?'e':'i');
+  $('st-cl').textContent    = ids.length;
+
+  const oggiTx  = tutti.filter(t => t.date?.startsWith(oggi));
+  const oggiPag = oggiTx.filter(t=>t.type==='debit');
+  const oggiRic = oggiTx.filter(t=>t.type==='credit');
+  $('st-pag').textContent   = fmt(oggiPag.reduce((s,t)=>s+t.amount,0));
+  $('st-pag-n').textContent = oggiPag.length + ' transazion' + (oggiPag.length===1?'e':'i');
+  $('st-ric').textContent   = fmt(oggiRic.reduce((s,t)=>s+t.amount,0));
+  $('st-ric-n').textContent = oggiRic.length + ' transazion' + (oggiRic.length===1?'e':'i');
+
+  const rank = ids.slice().sort((a,b)=>(db[b].balance||0)-(db[a].balance||0)).slice(0,8);
+  const medaglie = ['🥇','🥈','🥉'];
+  $('classifica').innerHTML = rank.length ? rank.map((id,i) => {
+    const c=db[id], b=c.balance||0;
+    return `<div class="class-item" data-id="${id}">
+      <div class="class-pos">${medaglie[i]||(i+1)}</div>
+      <div class="class-av">${ini(c.name)}</div>
+      <div class="class-nome">${c.name}</div>
+      <div class="class-saldo ${b>=0?'verde':'rosso'}">${fmt(b)}</div>
+    </div>`;
+  }).join('') : '<div style="color:#444;font-size:12px;padding:1rem;text-align:center">Nessun cliente.</div>';
+  $('classifica').querySelectorAll('.class-item').forEach(el=>el.addEventListener('click',()=>seleziona(el.dataset.id)));
+
+  const ultimi = tutti.slice().sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,10);
+  $('ultimi').innerHTML = ultimi.length ? ultimi.map(tx=>`
+    <div class="mov-item">
+      <div class="mov-dot" style="background:${tx.type==='credit'?'#5be49b':'#ff7675'}"></div>
+      <div class="mov-info"><div class="mov-chi">${tx.chi}</div><div class="mov-desc">${tx.desc}</div></div>
+      <div class="mov-amt ${tx.type==='credit'?'verde':'rosso'}">${tx.type==='credit'?'+':'-'} ${fmt(tx.amount)}</div>
+    </div>`).join('') : '<div style="color:#444;font-size:12px;padding:1rem;text-align:center">Nessun movimento.</div>';
+}
+
+// ══════════════════════════════════════════════════
+// LISTA CLIENTI
+// ══════════════════════════════════════════════════
+function renderLista() {
+  const q   = $('cerca').value.trim();
+  const ct  = $('lista');
+  const ids = Object.keys(db).sort((a,b)=>db[a].name.localeCompare(db[b].name));
+  if (!ids.length) { ct.innerHTML='<div style="text-align:center;padding:2rem;color:#444;font-size:13px">Nessun cliente.</div>'; return; }
+  const fil = ids.filter(id => !q || db[id].name.toLowerCase().includes(q.toLowerCase()));
+  if (!fil.length) { ct.innerHTML='<div style="text-align:center;padding:2rem;color:#444;font-size:13px">Nessun risultato.</div>'; return; }
+  ct.innerHTML = fil.map(id => {
+    const c=db[id], b=c.balance||0;
+    return `<div class="wi${id===idSel?' sel':''}" data-id="${id}">
+      <div class="av">${ini(c.name)}</div>
+      <div class="wi-info">
+        <div class="wi-nome">${hl(c.name,q)}</div>
+        <div class="wi-saldo ${b>0?'verde':b<0?'rosso':'grigio'}">${fmt(b)}</div>
+      </div>
+    </div>`;
+  }).join('');
+  ct.querySelectorAll('.wi').forEach(el=>el.addEventListener('click',()=>seleziona(el.dataset.id)));
+}
+
+// ══════════════════════════════════════════════════
+// DETTAGLIO CLIENTE
+// ══════════════════════════════════════════════════
+function seleziona(id) {
+  idSel = id;
+  $('nav-cliente').style.display = 'inline-flex';
+  mostraVista('v-cliente');
+  renderDet();
+  renderLista();
+  mostraTab('t-paga');
+  resetPaga();
+}
+
+function renderDet() {
+  const c=db[idSel]; if(!c) return;
+  $('d-av').textContent   = ini(c.name);
+  $('d-nome').textContent = c.name;
+  $('d-id').textContent   = 'ID: '+idSel;
+  $('d-pin-info').innerHTML = c.pin
+    ? `PIN: <span class="pin-badge">${c.pin}</span>`
+    : 'PIN: <span style="color:#ff7675">non impostato</span>';
+  const b=c.balance||0;
+  $('d-sal').textContent = fmt(b);
+  $('d-sal').style.color = b>=0?'#5be49b':'#ff7675';
+  const txs=c.transactions||[];
+  $('d-in').textContent  = fmt(txs.filter(t=>t.type==='credit').reduce((s,t)=>s+t.amount,0));
+  $('d-out').textContent = fmt(txs.filter(t=>t.type==='debit').reduce((s,t)=>s+t.amount,0));
+  $('pay-av').textContent  = ini(c.name);
+  $('pay-n').textContent   = c.name;
+  $('pay-sl').textContent  = fmt(b)+' token disponibili';
+  $('pay-sl').style.color  = b>0?'#5be49b':'#ff7675';
+  renderStor(c);
+}
+
+function renderStor(c) {
+  const txs=(c.transactions||[]).slice().reverse();
+  const ct=$('stor-lista');
+  if(!txs.length){ct.innerHTML='<div style="text-align:center;padding:1.5rem;color:#444;font-size:13px">Nessuna transazione.</div>';return;}
+  ct.innerHTML=txs.map(tx=>`
+    <div class="tx">
+      <div class="tx-dot" style="background:${tx.type==='credit'?'#5be49b':'#ff7675'}"></div>
+      <div class="tx-info"><div class="tx-desc">${tx.desc}</div><div class="tx-data">${tx.date}</div></div>
+      <div class="tx-amt ${tx.type==='credit'?'verde':'rosso'}">${tx.type==='credit'?'+':'-'} ${fmt(tx.amount)}</div>
+    </div>`).join('');
+}
+
+function mostraTab(tid) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t===tid));
+  document.querySelectorAll('.pan').forEach(p=>p.classList.toggle('on',p.id===tid));
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>mostraTab(t.dataset.t)));
+
+// ══════════════════════════════════════════════════
+// PAGAMENTO
+// ══════════════════════════════════════════════════
+function resetPaga() {
+  $('paga-form').style.display='block'; $('paga-esito').style.display='none';
+  $('pay-qty').value=''; $('pay-dopo').textContent='—'; $('pay-dopo').style.color='#555';
+  $('pay-avv').textContent=''; $('btn-paga').disabled=true;
+}
+
+$('pay-qty').addEventListener('input', () => {
+  const qty=parseInt($('pay-qty').value)||0, bal=db[idSel]?.balance||0, dopo=bal-qty;
+  if(qty<=0){$('pay-dopo').textContent='—';$('pay-dopo').style.color='#555';$('pay-avv').textContent='';$('btn-paga').disabled=true;return;}
+  $('pay-dopo').textContent=fmt(dopo);
+  if(dopo<0){$('pay-dopo').style.color='#ff7675';$('pay-avv').textContent='⚠️ Token insufficienti.';$('btn-paga').disabled=true;}
+  else{$('pay-dopo').style.color='#5be49b';$('pay-avv').textContent='';$('btn-paga').disabled=false;}
+});
+
+$('btn-paga').addEventListener('click', () => {
+  const qty=parseInt($('pay-qty').value), c=db[idSel];
+  if(!qty||qty<=0||qty>(c.balance||0)) return;
+  c.balance=(c.balance||0)-qty;
+  c.transactions=[...(c.transactions||[]),{type:'debit',amount:qty,desc:'Pagamento',date:ora()}];
+  salva();
+  $('esito-chi').textContent=c.name+' ha pagato correttamente.';
+  $('esito-amt').textContent='◈ '+qty;
+  $('esito-rem').textContent='◈ '+Math.round(c.balance);
+  $('paga-form').style.display='none'; $('paga-esito').style.display='block';
+  renderDet(); renderLista();
+  toast('Pagamento ◈ '+qty+' registrato!');
+});
+
+$('btn-altro').addEventListener('click', () => { resetPaga(); renderDet(); setTimeout(()=>$('pay-qty').focus(),50); });
+
+// ══════════════════════════════════════════════════
+// RICARICA
+// ══════════════════════════════════════════════════
+$('btn-ric').addEventListener('click', () => {
+  const qty=parseInt($('ric-qty').value);
+  if(!qty||qty<=0){toast('Quantità non valida',false);return;}
+  const desc=$('ric-desc').value.trim()||'Ricarica manuale';
+  const c=db[idSel];
+  c.balance=(c.balance||0)+qty;
+  c.transactions=[...(c.transactions||[]),{type:'credit',amount:qty,desc,date:ora()}];
+  salva();
+  $('ric-qty').value=''; $('ric-desc').value='';
+  renderDet(); renderLista();
+  toast('+ ◈ '+qty+' aggiunti a '+c.name);
+});
+$('ric-qty').addEventListener('keydown',e=>{if(e.key==='Enter')$('btn-ric').click();});
+
+// ══════════════════════════════════════════════════
+// ELIMINA
+// ══════════════════════════════════════════════════
+$('btn-elim').addEventListener('click', () => {
+  const c=db[idSel]; if(!c) return;
+  if(!confirm('Eliminare "'+c.name+'"?\nOperazione irreversibile.')) return;
+  delete db[idSel]; salva();
+  idSel=null;
+  $('nav-cliente').style.display='none';
+  mostraVista('v-dash'); renderDash(); renderLista();
+  toast('Account eliminato');
+});
+
+// ══════════════════════════════════════════════════
+// CREA CLIENTE
+// ══════════════════════════════════════════════════
+$('btn-nuovo').addEventListener('click', () => {
+  $('c-nome').value=''; $('c-sal').value='0'; $('c-pin').value='';
+  $('ov-crea').classList.add('on');
+  setTimeout(()=>$('c-nome').focus(),80);
+});
+$('c-no').addEventListener('click', ()=>$('ov-crea').classList.remove('on'));
+$('ov-crea').addEventListener('click', e=>{if(e.target===$('ov-crea'))$('ov-crea').classList.remove('on');});
+
+$('c-si').addEventListener('click', () => {
+  const nome=$('c-nome').value.trim();
+  const sal=parseInt($('c-sal').value)||0;
+  const pin=$('c-pin').value.trim();
+
+  if(!nome){$('c-nome').style.borderColor='#ff7675';setTimeout(()=>$('c-nome').style.borderColor='',1000);return;}
+  if(!pin||pin.length<4){$('c-pin').style.borderColor='#ff7675';setTimeout(()=>$('c-pin').style.borderColor='',1000);toast('Inserisci un PIN di 4 cifre',false);return;}
+
+  const id=uid();
+  db[id]={
+    name:nome, balance:sal, pin:pin,
+    transactions:sal>0?[{type:'credit',amount:sal,desc:'Token iniziali',date:ora()}]:[],
+    createdAt:new Date().toISOString()
+  };
+  salva();
+  $('ov-crea').classList.remove('on');
+  toast(nome+' registrato!');
+  renderLista();
+  seleziona(id);
+});
+$('c-nome').addEventListener('keydown',e=>{if(e.key==='Enter')$('c-si').click();});
+
+// ══════════════════════════════════════════════════
+// MODIFICA CLIENTE
+// ══════════════════════════════════════════════════
+$('btn-mod').addEventListener('click', () => {
+  const c=db[idSel]; if(!c) return;
+  $('m-nome').value=c.name;
+  $('m-sal').value=Math.round(c.balance||0);
+  $('m-pin').value='';
+  $('ov-mod').classList.add('on');
+  setTimeout(()=>$('m-nome').focus(),80);
+});
+$('m-no').addEventListener('click', ()=>$('ov-mod').classList.remove('on'));
+$('ov-mod').addEventListener('click', e=>{if(e.target===$('ov-mod'))$('ov-mod').classList.remove('on');});
+
+$('m-si').addEventListener('click', () => {
+  const nome=$('m-nome').value.trim();
+  const sal=parseInt($('m-sal').value)||0;
+  const nuovoPin=$('m-pin').value.trim();
+
+  if(!nome){$('m-nome').style.borderColor='#ff7675';setTimeout(()=>$('m-nome').style.borderColor='',1000);return;}
+  if(nuovoPin && nuovoPin.length<4){$('m-pin').style.borderColor='#ff7675';setTimeout(()=>$('m-pin').style.borderColor='',1000);toast('PIN deve essere di 4 cifre',false);return;}
+
+  const c=db[idSel];
+  const vecchioSaldo=c.balance||0;
+  c.name=nome;
+  c.balance=sal;
+  if(nuovoPin) c.pin=nuovoPin;
+  if(sal!==vecchioSaldo){
+    const diff=sal-vecchioSaldo;
+    c.transactions=[...(c.transactions||[]),{type:diff>0?'credit':'debit',amount:Math.abs(diff),desc:'Rettifica saldo',date:ora()}];
+  }
+  salva();
+  $('ov-mod').classList.remove('on');
+  renderDet(); renderLista();
+  toast('Cliente aggiornato!');
+});
+
+// ══════════════════════════════════════════════════
+// BACKUP
+// ══════════════════════════════════════════════════
+$('btn-esporta').addEventListener('click', () => {
+  const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download='mywallet_backup_'+new Date().toISOString().slice(0,10)+'.json';
+  a.click(); URL.revokeObjectURL(url);
+  toast('Backup scaricato!');
+});
+$('btn-importa').addEventListener('click', ()=>$('file-importa').click());
+$('file-importa').addEventListener('change', e=>{
+  const file=e.target.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const dati=JSON.parse(ev.target.result);
+      const n=Object.keys(dati).length;
+      if(!confirm('Importare '+n+' clienti? I dati attuali saranno sostituiti.')) return;
+      db=dati; salva();
+      idSel=null; $('nav-cliente').style.display='none';
+      mostraVista('v-dash'); renderDash(); renderLista();
+      toast('Importati '+n+' clienti!');
+    }catch{toast('File non valido',false);}
+    $('file-importa').value='';
+  };
+  r.readAsText(file);
+});
+
+$('cerca').addEventListener('input', renderLista);
+
+// ══════════════════════════════════════════════════
+// AVVIO
+// ══════════════════════════════════════════════════
+carica();
+mostraSchermata('schermata-scelta');
+</script>
+</body>
+</html>
